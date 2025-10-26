@@ -24,8 +24,15 @@ class QRLaunchApp(QWidget):
         self.style_box.addItems(["square", "round", "circle"])
         self.style_box.currentIndexChanged.connect(self.style_box_changed)
 
+        # --- Upload logo section ---
+        self.logo_label = QLabel("Please upload logo if needed")
+        self.logo_label.setStyleSheet("font-size: 12px; font-weight: bold; margin: 0px;")
+        self.logo_label.setFixedHeight(20)
+        self.upload_btn = QPushButton("Upload Logo")
+        self.upload_btn.clicked.connect(self.upload_logo)
+
         self.preview_label = QLabel("QR preview will appear here")
-        self.preview_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.preview_label.setStyleSheet("font-size: 12px; font-weight: bold; margin: 0px;")
 
         self.generate_button = QPushButton("Generate QR")
         self.save_button = QPushButton("Save as Image")
@@ -35,10 +42,13 @@ class QRLaunchApp(QWidget):
         layout.addWidget(self.input_field)
         layout.addWidget(self.style_box_label)
         layout.addWidget(self.style_box)
+        layout.addWidget(self.logo_label)
+        layout.addWidget(self.upload_btn)
         layout.addWidget(self.generate_button)
         layout.addWidget(self.preview_label)
         layout.addWidget(self.save_button)
         self.setLayout(layout)
+        self.logo_path = None
 
         # Connections
         self.generate_button.clicked.connect(self.generate_qr)
@@ -72,6 +82,19 @@ class QRLaunchApp(QWidget):
         # --- Invalid ---
         return False, data
 
+    def upload_logo(self,):
+        file_path, _ = QFileDialog.getOpenFileName(
+            self,
+            "Select Logo",
+            "",
+            "Images (*.png *.jpg *.jpeg *.bmp *.ico)"
+        )
+        if file_path:
+            self.logo_path = file_path
+            self.logo_label.setText(f"Logo: {file_path.split('/')[-1]}")
+        else:
+            self.logo_label.setText("No logo uploaded")
+
     def generate_qr(self):
         data = self.input_field.toPlainText().strip()
         style = self.style_box.currentText()
@@ -84,7 +107,7 @@ class QRLaunchApp(QWidget):
             QMessageBox.warning(self, "Invalid Input", "Please enter a valid URL, email address, or phone number.")
             return
         generator = QRGenerator(data, style)
-        img = generator.generate_qr()
+        img = generator.generate_qr(logo_path=self.logo_path)
         self.generated_img = img
 
         qimage = self.pil_to_qimage(img)

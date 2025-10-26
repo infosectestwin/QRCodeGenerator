@@ -6,14 +6,14 @@ from PySide6.QtWidgets import QMessageBox
 
 
 class QRGenerator:
-    def __init__(self, data, style="square",p_size=10):
+    def __init__(self, data, style="square", p_size=10):
         self.data = data
         self.style = style
         self.p_size = p_size
 
-    def generate_qr(self):
+    def generate_qr(self,logo_path=None):
         # Step 1: Generate the QR matrix (True = black, False = white)
-        qr = qrcode.QRCode(border=2, box_size=self.p_size)
+        qr = qrcode.QRCode(error_correction=qrcode.constants.ERROR_CORRECT_H,border=2, box_size=self.p_size)
         qr.add_data(self.data)
         qr.make(fit=True)
         matrix = qr.get_matrix()
@@ -42,6 +42,16 @@ class QRGenerator:
 
                     elif self.style == "circle":
                         draw.ellipse((x0, y0, x1, y1), fill="black")
+        if logo_path:
+            try:
+                logo = Image.open(logo_path).convert("RGBA")
+                qr_w, qr_h = img.size
+                logo_size = qr_w // 4
+                logo = logo.resize((logo_size, logo_size), Image.Resampling.LANCZOS)
+                pos = ((qr_w - logo_size) // 2, (qr_h - logo_size) // 2)
+                img.paste(logo, pos, mask=logo)
+            except Exception as e:
+                print(f"⚠️ Error loading logo: {e}")
 
         return img
 
